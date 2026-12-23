@@ -187,3 +187,5 @@ input:not([type=checkbox]):focus,select:focus{outline:none;border-bottom-color:v
   .board{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;margin:0;padding:4px 0 16px}
   .filter .chips{display:none}
 }
+.howto{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px;font-size:15px}
+.howto b{font-weight:600}
