@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Пульт Даши</title>
+<meta name="description" content="Личный пульт для ведения Instagram: план съёмок и публикаций, статистика роликов, банк идей.">
+<meta name="theme-color" content="#5E1626">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:ital,wght@0,500;0,600;1,500&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <p class="date" id="date"></p>
+    <h1 id="hello">Добрый день, Даша</h1>
+    <div class="pills" id="pills"></div>
+  </div>
+</header>
+
+<main>
+  <!-- СЕГОДНЯ -->
+  <section data-view="today">
+    <div class="card hero" id="today-card"></div>
+    <div class="card" id="film-card" hidden></div>
+    <div class="card">
+      <h2>Эта неделя <small id="week-range"></small></h2>
+      <div class="progress"><div id="week-bar"></div></div>
+      <p class="note" id="week-note"></p>
+    </div>
+    <div class="card">
+      <h2>Заявки в Директ <small id="leads-sum"></small></h2>
+      <p class="note">Нажми кодовое слово, когда человек его написал.</p>
+      <div class="chips" id="chips"></div>
+      <button class="link" id="undo" type="button" hidden>Отменить последнее</button>
+    </div>
+  </section>
+
+  <!-- ПЛАН -->
+  <section data-view="plan" hidden>
+    <div class="card intro">
+      <h2>План по ротации</h2>
+      <p class="note">Неделя A: «Деньги просто» + «Психология денег», съёмка в понедельник. Неделя B: «Жизнь в Чехии» + «Сдашь экзамен ČNB?». В последний четверг месяца — «Команда». Выбери идею для каждого ролика и отмечай, что вышло.</p>
+    </div>
+    <div id="weeks"></div>
+    <button class="btn ghost wide" id="more-weeks" type="button">Показать ещё 4 недели</button>
+  </section>
+
+  <!-- СТАТИСТИКА -->
+  <section data-view="stats" hidden>
+    <div class="card">
+      <h2>Последние 30 дней</h2>
+      <div class="kpis" id="kpis"></div>
+      <p class="note">Главная цифра — отправки на 1000 просмотров. Для нового автора это одна из самых важных метрик (Адам Моссери).</p>
+    </div>
+    <div class="card" id="rub-card">
+      <h2>Какие рубрики заходят <small>отправки на 1000 просм.</small></h2>
+      <div id="rub-bars"></div>
+    </div>
+    <div class="card">
+      <h2>Добавить ролик</h2>
+      <p class="note">Цифры берёшь в статистике ролика в Instagram через 2–3 дня после публикации.</p>
+      <form id="reel-form" class="form" autocomplete="off">
+        <label class="f">Дата<input id="r-d" type="date" required></label>
+        <label class="f">Рубрика<select id="r-r"></select></label>
+        <label class="f full">Название<input id="r-t" list="idea-list" placeholder="например, Подушка безопасности" required></label>
+        <datalist id="idea-list"></datalist>
+        <label class="f">Просмотры<input id="r-v" type="number" inputmode="numeric" min="0"></label>
+        <label class="f">Ср. время, сек<input id="r-w" type="number" inputmode="decimal" min="0" step="0.1"></label>
+        <label class="f">Отправки<input id="r-s" type="number" inputmode="numeric" min="0"></label>
+        <label class="f">Лайки<input id="r-l" type="number" inputmode="numeric" min="0"></label>
+        <label class="f">Сохранения<input id="r-sv" type="number" inputmode="numeric" min="0"></label>
+        <label class="f">Новые подписчики<input id="r-f" type="number" inputmode="numeric" min="0"></label>
+        <label class="f full">Заявки в Директ<input id="r-m" type="number" inputmode="numeric" min="0"></label>
+        <button class="btn wide full" type="submit">Добавить</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Все ролики <small id="reels-count"></small></h2>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th>Дата</th><th>Ролик</th><th>Просм.</th><th>Время</th><th>Отпр.</th><th>На 1000</th><th>Лайки</th><th>Сохр.</th><th>Подп.</th><th>Заявки</th><th></th></tr></thead>
+        <tbody id="reels-body"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>Подписчики <small id="fol-now"></small></h2>
+      <div class="chart" id="fol-chart"></div>
+      <form id="fol-form" class="inline">
+        <label class="f">Сколько сейчас<input id="fol-n" type="number" inputmode="numeric" min="0" placeholder="например, 312"></label>
+        <button class="btn" type="submit">Записать</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ИДЕИ -->
+  <section data-view="ideas" hidden>
+    <div class="chips filter" id="filter"></div>
+    <p class="flash" id="flash" role="status"></p>
+    <div class="card" id="ideas-box"></div>
+    <div class="card">
+      <h2>Своя идея</h2>
+      <form id="my-form" class="form">
+        <label class="f">Рубрика<select id="my-r"></select></label>
+        <label class="f full">Хук или тема<input id="my-h" placeholder="например, Как я выбирала страховку для мамы" required></label>
+        <button class="btn wide full" type="submit">Добавить в банк идей</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ЕЩЁ -->
+  <section data-view="more" hidden>
+    <div class="card">
+      <h2>Промпт для Claude <small>раз в 2 недели</small></h2>
+      <p class="note">Скопируй, вставь в новый чат проекта и заполни 3 строки в квадратных скобках.</p>
+      <pre class="prompt" id="prompt">Ты мой контент-продюсер для Instagram @daria.usti.finance.
+
+Кто я: Даша, начинающий финансовый консультант в Усти-над-Лабем (Чехия).
+Аудитория: русскоязычные в Чехии (Украина, Казахстан, Узбекистан и др.):
+ZDP, ПМЖ, ВНЖ, студенты, DO.
+Стиль: спокойно, по-человечески, журнальный минимализм.
+Без обещаний дохода, «гарантированных %», роскоши и МЛМ-вайба.
+Компанию публично не называю.
+Рубрики: Деньги просто · Психология денег · Жизнь в Чехии (вкл. «Чешское слово недели»)
+· Сдашь экзамен ČNB? · Команда.
+Формат: Reels 15–40 секунд, чаще без лица: мой голос за кадром,
+текст на экране, руки, кофе, город.
+
+Задача на ближайшие 2 недели:
+— Темы: [4 идеи из списка или «выбери сам по ротации»]
+— Лицо в кадре: [в одном ролике / ни в одном]
+— Что у меня сейчас происходит: [учёба, встречи, праздники, вопросы клиентов]
+
+Для каждого ролика дай:
+1. Хук на первые 2 секунды — 3 варианта.
+2. Сценарий по кадрам: что в кадре + текст на экране + что я говорю.
+3. Список кадров для съёмки, которые можно снять дома, в офисе или в Усти.
+4. Надпись на обложку (до 6 слов) и тег рубрики.
+5. Описание (до 600 знаков) + 5 хэштегов + CTA с кодовым словом
+   (ПЛАН, АВТО, ДОМ, КОМАНДА).
+6. Идею для сторис в поддержку ролика.
+
+Правила:
+— Проверь каждый финансовый факт. Законы, сроки, ставки и лимиты Чехии помечай:
+  «Рекомендуется перепроверить актуальную ставку/закон на сегодняшний день».
+— Не придумывай продукты и законы. Если не уверен — скажи.
+— Чешские термины пиши по-чешски с переводом.
+— Вопросы для «Сдашь экзамен ČNB?» — только из открытой базы ČNB или свои по теме.
+— Если в ролике ИИ-голос или ИИ-аватар — напомни включить «Метку ИИ».
+— В конце дай таблицу на 2 недели:
+  День | Формат | Хук/Заголовок | Готовый текст | CTA / Призыв в Direct</pre>
+      <button class="btn wide copy" type="button" data-copy="prompt">Скопировать промпт</button>
+    </div>
+
+    <div class="card">
+      <h2>Перед съёмкой</h2>
+      <ul class="check">
+        <li>Протереть объектив камеры</li>
+        <li>Свет строго спереди</li>
+        <li>Снимать строго лицом к окну</li>
+        <li>В кадре нет документов и данных клиентов</li>
+        <li>ИИ-видео, голос или фото — включить «Метку ИИ»</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>Что советует Адам Моссери</h2>
+      <div id="tips"></div>
+    </div>
+
+    <div class="card">
+      <h2>Кодовые слова</h2>
+      <p class="note"><b>ПЛАН</b> — консультация · <b>АВТО</b> — проверка автостраховки · <b>ДОМ</b> — страховка жилья · <b>КОМАНДА</b> — профессия</p>
+      <a class="btn ghost wide" id="doc-link" target="_blank" rel="noopener">Открыть полную видео-систему</a>
+    </div>
+
+    <div class="card">
+      <h2>Приложение и данные</h2>
+      <button class="btn wide" id="install" type="button" hidden>Установить на телефон</button>
+      <p class="note" id="install-note">Android: Chrome → меню ⋮ → «Установить приложение» или «Добавить на главный экран».</p>
+      <p class="note" id="saved">Данные хранятся на этом устройстве.</p>
+      <div class="row2">
+        <button class="btn ghost" id="export" type="button">Скачать копию</button>
+        <label class="btn ghost file">Загрузить копию<input id="import" type="file" accept="application/json,.json"></label>
+      </div>
+      <p class="flash" id="data-flash" role="status"></p>
+    </div>
+  </section>
+</main>
+
+<nav class="nav" aria-label="Разделы">
+  <a href="#today" data-tab="today"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Сегодня</a>
+  <a href="#plan" data-tab="plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>План</a>
+  <a href="#stats" data-tab="stats"><svg viewBox="0 0 24 24"><path d="M4 19h16M7 15l4-4 3 3 5-6"/></svg>Статистика</a>
+  <a href="#ideas" data-tab="ideas"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/></svg>Идеи</a>
+  <a href="#more" data-tab="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>Ещё</a>
+</nav>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
