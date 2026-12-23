@@ -56,6 +56,19 @@
   <!-- СТАТИСТИКА -->
   <section data-view="stats" hidden>
     <div class="card">
+      <h2>Цели на квартал <small id="q-name"></small></h2>
+      <div id="goals"></div>
+      <details class="edit"><summary class="link">Изменить цели</summary>
+        <form id="goal-form" class="form">
+          <label class="f">Подписчиков<input id="g-fol" type="number" inputmode="numeric" min="1"></label>
+          <label class="f">К дате<input id="g-by" type="date"></label>
+          <label class="f">Reels за квартал<input id="g-reels" type="number" inputmode="numeric" min="1"></label>
+          <label class="f">Заявок за квартал<input id="g-leads" type="number" inputmode="numeric" min="1"></label>
+          <button class="btn wide full" type="submit">Сохранить цели</button>
+        </form>
+      </details>
+    </div>
+    <div class="card">
       <h2>Последние 30 дней</h2>
       <div class="kpis" id="kpis"></div>
       <p class="note">Главная цифра — отправки на 1000 просмотров. Для нового автора это одна из самых важных метрик (Адам Моссери).</p>
@@ -84,6 +97,15 @@
     </div>
     <div class="card">
       <h2>Все ролики <small id="reels-count"></small></h2>
+      <label class="f sort">Сортировать
+        <select id="sort">
+          <option value="d">по дате</option>
+          <option value="spk">по отправкам на 1000</option>
+          <option value="v">по просмотрам</option>
+          <option value="sv">по сохранениям</option>
+          <option value="l">по лайкам</option>
+        </select>
+      </label>
       <div class="scroll"><table class="tbl">
         <thead><tr><th>Дата</th><th>Ролик</th><th>Просм.</th><th>Время</th><th>Отпр.</th><th>На 1000</th><th>Лайки</th><th>Сохр.</th><th>Подп.</th><th>Заявки</th><th></th></tr></thead>
         <tbody id="reels-body"></tbody>
@@ -101,9 +123,12 @@
 
   <!-- ИДЕИ -->
   <section data-view="ideas" hidden>
-    <div class="chips filter" id="filter"></div>
+    <div class="filter">
+      <div class="chips" id="cols-nav"></div>
+      <select id="rub-filter" aria-label="Рубрика"></select>
+    </div>
     <p class="flash" id="flash" role="status"></p>
-    <div class="card" id="ideas-box"></div>
+    <div class="board" id="ideas-box"></div>
     <div class="card">
       <h2>Своя идея</h2>
       <form id="my-form" class="form">

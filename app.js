@@ -19,9 +19,11 @@ const one = n => new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 1}).form
 const RK = Object.keys(RUB);
 
 // ---------- данные ----------
-const BLANK = () => ({v: 1, done: {}, slots: {}, reels: [], followers: [], leads: {}, my: []});
+const GOALS = () => ({fol: 10000, by: '2027-03-31', reels: 26, leads: 30});
+const BLANK = () => ({v: 1, done: {}, slots: {}, reels: [], followers: [], leads: {}, my: [], shot: {}, goals: GOALS()});
+const fill = d => ({...BLANK(), ...d, goals: {...GOALS(), ...(d.goals || {})}, shot: d.shot || {}});
 let S = BLANK();
-try { const raw = localStorage.getItem(KEY); if (raw) S = {...BLANK(), ...JSON.parse(raw)}; } catch (e) {}
+try { const raw = localStorage.getItem(KEY); if (raw) S = fill(JSON.parse(raw)); } catch (e) {}
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(S)); $('saved').textContent = 'Сохранено на этом устройстве · ' + new Date().toLocaleTimeString('ru-RU', {hour: '2-digit', minute: '2-digit'}); }
   catch (e) { $('saved').textContent = 'Не удалось сохранить. Скачай копию, чтобы ничего не потерять.'; }
@@ -123,7 +125,7 @@ function vToday() {
   if (isFilm) {
     const up = upcomingReels(t, 4);
     $('film-card').innerHTML = `<h2>Что снимаем сегодня</h2>
-      ${up.map(s => { const i = ideaOf(S.slots[s.id]); return `<div class="slot"><div class="head"><label><b>${esc(RUB[s.r])}</b><i>${i ? esc(i.h) : 'Идея не выбрана'}</i></label><span class="when">${WD[s.d.getDay()]} ${short(s.d)}</span></div></div>`; }).join('')}
+      ${up.map(s => { const i = ideaOf(S.slots[s.id]); return `<div class="slot"><div class="head"><label><b>${esc(RUB[s.r])}</b><i>${i ? esc(i.h) : 'Идея не выбрана'}</i></label><span class="when">${WD[s.d.getDay()]} ${short(s.d)}</span></div>${i ? (S.shot[i.id] ? '<span class="status">снято ✓</span>' : `<button class="btn ghost sm" type="button" data-shot="${esc(i.id)}">Снято</button>`) : ''}</div>`; }).join('')}
       <ul class="check"><li>Протереть объектив камеры</li><li>Свет строго спереди</li><li>Снимать строго лицом к окну</li></ul>
       <button class="btn ghost wide" type="button" data-copy="prompt">Скопировать промпт для сценариев</button>`;
   }
@@ -159,24 +161,34 @@ function vPlan() {
   }).join('');
 }
 
-// ---------- Идеи ----------
-let filter = 'all', flashT;
+// ---------- Идеи: доска ----------
+let rubF = 'all', flashT;
+const COLS = [['idea', 'Идеи'], ['plan', 'В плане'], ['shot', 'Снято'], ['out', 'Вышло']];
 function ideaStatus(id) {
   const sid = Object.keys(S.slots).find(k => S.slots[k] === id);
   return sid ? {sid, d: parse(sid.slice(0, 10)), done: !!S.done[sid]} : null;
 }
+function colOf(x) { const st = ideaStatus(x.id); return !st ? 'idea' : st.done ? 'out' : S.shot[x.id] ? 'shot' : 'plan'; }
+function ideaCard(x, col) {
+  const st = ideaStatus(x.id), when = st ? WD[st.d.getDay()] + ' ' + short(st.d) : '';
+  const late = st && !st.done && key(st.d) < key(new Date());
+  const acts = {
+    idea: `<button class="btn sm" type="button" data-plan="${esc(x.id)}">В план</button>${x.mine ? `<button class="link" type="button" data-delmy="${esc(x.id)}">Удалить</button>` : ''}`,
+    plan: `<button class="btn sm" type="button" data-shot="${esc(x.id)}">Снято</button><button class="link" type="button" data-unplan="${esc(x.id)}">Убрать из плана</button>`,
+    shot: `<span class="note">Отметь галочкой в «Плане», когда выйдет</span><button class="link" type="button" data-unshot="${esc(x.id)}">Не снято</button>`,
+    out: ''
+  }[col];
+  return `<article class="icard"><div class="meta"><span class="tag">${esc(RUB[x.r])}</span>${when ? `<span class="${late ? 'warn' : 'status'}">${late ? 'не отмечено: ' : ''}${when}</span>` : ''}</div>
+    <b>${esc(x.h)}</b>${x.g && col === 'idea' ? `<p>${esc(x.g)}</p>` : ''}${x.c && col !== 'out' ? `<p>CTA: ${esc(x.c)}</p>` : ''}
+    ${acts ? `<div class="meta acts">${acts}</div>` : ''}</article>`;
+}
 function vIdeas() {
-  $('filter').innerHTML = [['all', 'Все'], ...RK.map(r => [r, RUB[r]])].map(([v, l]) => `<button class="chip ${filter === v ? 'on' : ''}" type="button" data-filter="${v}">${esc(l)}</button>`).join('');
-  const list = all().filter(x => filter === 'all' || x.r === filter);
-  $('ideas-box').innerHTML = list.map(x => {
-    const st = ideaStatus(x.id);
-    const past = st && key(st.d) < key(new Date());
-    const status = st ? (st.done ? 'вышло ✓' : (past ? 'не отмечено: ' : 'в плане на ') + WD[st.d.getDay()] + ' ' + short(st.d)) : '';
-    return `<div class="idea"><div class="meta"><span class="tag">${esc(RUB[x.r])}</span>${status ? `<span class="status">${status}</span>` : ''}</div>
-      <b>${esc(x.h)}</b>${x.g ? `<p>${esc(x.g)}</p>` : ''}${x.c ? `<p>CTA: ${esc(x.c)}</p>` : ''}
-      <div class="meta">${st && !st.done ? `<button class="btn ghost sm" type="button" data-unplan="${esc(x.id)}">Убрать из плана</button>` : st ? '' : `<button class="btn sm" type="button" data-plan="${esc(x.id)}">В план</button>`}
-      ${x.mine && !st ? `<button class="link" type="button" data-delmy="${esc(x.id)}">Удалить</button>` : ''}</div></div>`;
-  }).join('') || '<p class="empty">В этой рубрике пока нет идей.</p>';
+  const list = all().filter(x => rubF === 'all' || x.r === rubF);
+  const by = Object.fromEntries(COLS.map(([c]) => [c, []]));
+  list.forEach(x => by[colOf(x)].push(x));
+  $('cols-nav').innerHTML = COLS.map(([c, l]) => `<button class="chip" type="button" data-col="${c}">${l}<em>${by[c].length}</em></button>`).join('');
+  $('ideas-box').innerHTML = COLS.map(([c, l]) => `<div class="col" id="col-${c}"><h3>${l}<span>${by[c].length}</span></h3>
+    ${by[c].map(x => ideaCard(x, c)).join('') || `<p class="note">${{idea: 'Все идеи уже в работе', plan: 'Нажми «В план» у идеи', shot: 'Отмечай «Снято» после съёмки', out: 'Здесь будут вышедшие ролики'}[c]}</p>`}</div>`).join('');
 }
 function planIdea(id) {
   const x = ideaOf(id), t = new Date(), s0 = planStart();
@@ -190,10 +202,35 @@ function planIdea(id) {
 function flash(id, text) { $(id).textContent = text; clearTimeout(flashT); flashT = setTimeout(() => { $(id).textContent = ''; }, 3500); }
 
 // ---------- Статистика ----------
-let armed = null;
+let armed = null, sortBy = 'd';
+const spkOf = r => r.v ? (r.s || 0) / r.v * 1000 : 0;
+function quarter(t) {
+  const b = key(t) < '2027-01-01' ? parse('2027-01-01') : t;
+  const q0 = new Date(b.getFullYear(), Math.floor(b.getMonth() / 3) * 3, 1);
+  return {q0, q1: new Date(q0.getFullYear(), q0.getMonth() + 3, 0), n: Math.floor(q0.getMonth() / 3) + 1, y: q0.getFullYear()};
+}
+function vGoals() {
+  const t = new Date(), g = S.goals, {q0, q1, n, y} = quarter(t), a = key(q0), z = key(q1);
+  $('q-name').textContent = n + '-й квартал ' + y;
+  const pace = Math.max(0, Math.min(1, (t - q0) / (add(q1, 1) - q0)));
+  const fol = S.followers.slice().sort((p, q) => p.d < q.d ? -1 : 1).pop();
+  const reels = Object.keys(S.done).filter(k => k.endsWith('-reel') && k.slice(0, 10) >= a && k.slice(0, 10) <= z).length;
+  let leads = 0; for (const d in S.leads) if (d >= a && d <= z) leads += Object.values(S.leads[d]).reduce((p, q) => p + q, 0);
+  const rows = [
+    ['Подписчики', fol ? fol.n : 0, g.fol, 'к ' + short(parse(g.by)), null],
+    ['Reels', reels, g.reels, 'за квартал', pace],
+    ['Заявки в Директ', leads, g.leads, 'за квартал', pace]
+  ];
+  $('goals').innerHTML = rows.map(([l, v, tg, sub, p]) => `<div class="goal"><div class="goal-h"><span>${l} <small>${sub}</small></span><b>${num(v)} <small>из ${num(tg)}</small></b></div>
+    <div class="progress"><div style="width:${Math.min(100, v / Math.max(1, tg) * 100)}%"></div>${p !== null ? `<span class="pace" style="left:${(p * 100).toFixed(1)}%" title="где нужно быть сегодня"></span>` : ''}</div></div>`).join('') +
+    '<p class="note">Черта на полосе — где нужно быть к сегодняшнему дню.</p>';
+  if (!$('goal-form').contains(document.activeElement)) { $('g-fol').value = g.fol; $('g-by').value = g.by; $('g-reels').value = g.reels; $('g-leads').value = g.leads; }
+}
 function vStats() {
+  vGoals();
   const t = new Date(), from = key(add(t, -30));
-  const rs = S.reels.slice().sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
+  const cmp = {d: r => r.d, spk: spkOf, v: r => r.v || 0, sv: r => r.sv || 0, l: r => r.l || 0}[sortBy];
+  const rs = S.reels.slice().sort((a, b) => cmp(a) < cmp(b) ? 1 : cmp(a) > cmp(b) ? -1 : 0);
   const last = rs.filter(r => r.d >= from);
   const sum = (a, f) => a.reduce((s, r) => s + (Number(r[f]) || 0), 0);
   const v = sum(last, 'v'), spk = v ? sum(last, 's') / v * 1000 : 0;
@@ -211,7 +248,7 @@ function vStats() {
   $('rub-bars').innerHTML = by.sort((a, b) => b.k - a.k).map(x => `<div class="rbar"><span>${esc(RUB[x.r])}</span><div class="t"><div style="width:${Math.max(2, x.k / mx * 100)}%"></div></div><span>${one(x.k)}</span></div>`).join('');
   // таблица
   $('reels-count').textContent = rs.length ? rs.length + ' шт.' : '';
-  $('reels-body').innerHTML = rs.length ? rs.map(r => `<tr><td>${short(parse(r.d))}</td><td>${esc(r.t)}<br><small class="note">${esc(RUB[r.r] || '')}</small></td><td>${num(r.v || 0)}</td><td>${r.w ? one(r.w) + ' с' : '—'}</td><td>${num(r.s || 0)}</td><td><b>${r.v ? one((r.s || 0) / r.v * 1000) : '—'}</b></td><td>${num(r.l || 0)}</td><td>${num(r.sv || 0)}</td><td>${num(r.f || 0)}</td><td>${num(r.m || 0)}</td><td><button class="del ${armed === r.id ? 'arm' : ''}" type="button" data-del="${esc(r.id)}">${armed === r.id ? 'Точно?' : 'Удалить'}</button></td></tr>`).join('')
+  $('reels-body').innerHTML = rs.length ? rs.map(r => `<tr><td>${short(parse(r.d))}</td><td>${esc(r.t)}<br><small class="note">${esc(RUB[r.r] || '')}</small></td><td>${num(r.v || 0)}</td><td>${r.w ? one(r.w) + ' с' : '—'}</td><td>${num(r.s || 0)}</td><td><b>${r.v ? one(spkOf(r)) : '—'}</b></td><td>${num(r.l || 0)}</td><td>${num(r.sv || 0)}</td><td>${num(r.f || 0)}</td><td>${num(r.m || 0)}</td><td><button class="del ${armed === r.id ? 'arm' : ''}" type="button" data-del="${esc(r.id)}">${armed === r.id ? 'Точно?' : 'Удалить'}</button></td></tr>`).join('')
     : '<tr><td colspan="11" class="note">Пока пусто. Добавь первый ролик через 2–3 дня после публикации.</td></tr>';
   drawFollowers();
 }
@@ -266,9 +303,11 @@ document.addEventListener('click', e => {
   if (!b) return;
   const d = b.dataset;
   if (d.lead) { const k = key(new Date()); S.leads[k] = S.leads[k] || {}; S.leads[k][d.lead] = (S.leads[k][d.lead] || 0) + 1; lastLead = {k, c: d.lead}; commit(); }
-  if (d.filter) { filter = d.filter; vIdeas(); }
   if (d.plan) planIdea(d.plan);
-  if (d.unplan) { for (const k in S.slots) if (S.slots[k] === d.unplan) delete S.slots[k]; commit(); }
+  if (d.unplan) { for (const k in S.slots) if (S.slots[k] === d.unplan) delete S.slots[k]; delete S.shot[d.unplan]; commit(); }
+  if (d.shot) { S.shot[d.shot] = true; commit(); flash('flash', 'Отмечено как снятое'); }
+  if (d.unshot) { delete S.shot[d.unshot]; commit(); }
+  if (d.col) { const c = $('col-' + d.col); if (c) c.scrollIntoView({behavior: 'smooth', block: 'nearest', inline: 'start'}); }
   if (d.delmy) { S.my = S.my.filter(x => x.id !== d.delmy); commit(); }
   if (d.del) { if (armed === d.del) { S.reels = S.reels.filter(r => r.id !== d.del); armed = null; commit(); } else { armed = d.del; vStats(); } }
   if (d.copy) copy($(d.copy).textContent, b);
@@ -303,8 +342,16 @@ $('my-form').addEventListener('submit', e => {
   e.preventDefault();
   const h = $('my-h').value.trim(); if (!h) return;
   S.my.push({id: 'm' + Date.now(), r: $('my-r').value, h, g: '', c: ''});
-  $('my-h').value = ''; filter = 'all'; commit(); flash('flash', 'Идея добавлена в банк');
+  $('my-h').value = ''; rubF = 'all'; $('rub-filter').value = 'all'; commit(); flash('flash', 'Идея добавлена в банк');
 });
+$('goal-form').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = id => Math.max(1, parseInt($(id).value, 10) || 1);
+  S.goals = {fol: n('g-fol'), by: /^\d{4}-\d{2}-\d{2}$/.test($('g-by').value) ? $('g-by').value : S.goals.by, reels: n('g-reels'), leads: n('g-leads')};
+  document.activeElement.blur(); e.target.closest('details').open = false; commit();
+});
+$('sort').addEventListener('change', e => { sortBy = e.target.value; armed = null; vStats(); });
+$('rub-filter').addEventListener('change', e => { rubF = e.target.value; vIdeas(); });
 $('export').addEventListener('click', () => {
   const blob = new Blob([JSON.stringify(S, null, 1)], {type: 'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pult-dashi-' + key(new Date()) + '.json';
@@ -313,7 +360,7 @@ $('export').addEventListener('click', () => {
 });
 $('import').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
-  try { const d = JSON.parse(await f.text()); if (!d || typeof d !== 'object' || !('done' in d)) throw 0; S = {...BLANK(), ...d}; commit(); flash('data-flash', 'Данные загружены'); }
+  try { const d = JSON.parse(await f.text()); if (!d || typeof d !== 'object' || !('done' in d)) throw 0; S = fill(d); commit(); flash('data-flash', 'Данные загружены'); }
   catch (err) { flash('data-flash', 'Это не файл копии Пульта'); }
   e.target.value = '';
 });
@@ -327,6 +374,7 @@ if (matchMedia('(display-mode: standalone)').matches) $('install-note').textCont
 // ---------- запуск ----------
 const rubOpts = RK.map(r => `<option value="${r}">${esc(RUB[r])}</option>`).join('');
 $('r-r').innerHTML = rubOpts; $('my-r').innerHTML = rubOpts;
+$('rub-filter').innerHTML = '<option value="all">Все рубрики</option>' + rubOpts;
 $('r-d').value = key(new Date());
 $('idea-list').innerHTML = all().map(x => `<option value="${esc(x.h)}">`).join('');
 $('doc-link').href = DOC_URL;

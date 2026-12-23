@@ -8,6 +8,8 @@
   --accent:light-dark(#7A2E35,#E3A3A9);
   --soft:light-dark(#F3EAE2,#211A1C);
   --ok:light-dark(#4E7A5A,#9CCBA8);
+  --warn:light-dark(#A2632A,#E2B07A);
+  --card:light-dark(#FFFFFF,#1D1719);
   --serif:"Lora",Georgia,serif;
   --sans:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
@@ -22,7 +24,7 @@ a{color:var(--accent)}
 
 /* Шапка */
 .top{padding:calc(32px + env(safe-area-inset-top)) 22px 4px}
-.top-in{max-width:640px;margin:0 auto}
+.top-in{max-width:596px;margin:0 auto}
 .date{margin:0;font-size:13px;color:var(--muted)}
 h1{font:500 30px/1.15 var(--serif);margin:6px 0 8px;letter-spacing:-.01em}
 .pills{display:flex;flex-wrap:wrap;font-size:13px;color:var(--muted)}
@@ -94,10 +96,24 @@ input:not([type=checkbox]):focus,select:focus{outline:none;border-bottom-color:v
 .chip{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:14px;display:inline-flex;gap:8px;align-items:center;cursor:pointer}
 .chip em{font-style:normal;color:var(--accent);font-variant-numeric:tabular-nums}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.filter{position:sticky;top:0;z-index:2;background:var(--bg);padding:14px 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.filter{position:sticky;top:0;z-index:3;background:var(--bg);padding:14px 0 10px;display:flex;flex-direction:column;gap:10px}
+.filter .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 .filter .chip{flex:none}
+.filter select{height:36px;font-size:14px;width:auto;align-self:flex-start;padding-right:6px}
 
-/* Идеи */
+/* Идеи: доска */
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:86%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -22px;padding:4px 22px 16px;scroll-padding-inline:22px;scrollbar-width:none;align-items:start}
+.col{scroll-snap-align:start;background:var(--soft);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.col h3{margin:0 2px 2px;font:500 17px var(--serif);display:flex;justify-content:space-between;align-items:baseline}
+.col h3 span{font:13px var(--sans);color:var(--muted)}
+.icard{background:var(--card);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.icard b{font:500 16px/1.35 var(--serif)}
+.icard p{margin:0;font-size:13px;color:var(--muted)}
+.icard .meta{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.icard .acts{margin-top:4px}
+.warn{font-size:12px;color:var(--warn)}
+#flash{margin-bottom:6px}
+
 .idea{display:flex;flex-direction:column;gap:6px;padding:18px 0;border-top:1px solid var(--line)}
 .idea:first-child{border-top:0;padding-top:4px}
 .idea b{font:500 18px/1.35 var(--serif)}
@@ -106,6 +122,21 @@ input:not([type=checkbox]):focus,select:focus{outline:none;border-bottom-color:v
 .idea .meta:last-child:not(:empty){margin-top:4px}
 .tag{font-size:12px;color:var(--accent)}
 .status{font-size:12px;color:var(--ok)}
+
+/* Цели */
+#goals{display:flex;flex-direction:column;gap:18px}
+.goal{display:flex;flex-direction:column;gap:8px}
+.goal-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.goal-h small{color:var(--muted);font-size:13px;font-weight:400}
+.goal-h b{font:500 20px var(--serif);font-variant-numeric:tabular-nums}
+.goal .progress{position:relative;height:4px;border-radius:2px;overflow:visible}
+.goal .progress div{border-radius:2px}
+.pace{position:absolute;top:-5px;width:2px;height:14px;background:var(--ink);opacity:.45;border-radius:1px;transform:translateX(-1px)}
+.edit summary{list-style:none;cursor:pointer;align-self:flex-start;display:inline-block}
+.edit summary::-webkit-details-marker{display:none}
+.edit[open] summary{margin-bottom:14px}
+.sort{flex-direction:row;align-items:center;gap:10px}
+.sort select{width:auto;height:36px;font-size:14px}
 
 /* Статистика */
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px}
@@ -142,4 +173,17 @@ input:not([type=checkbox]):focus,select:focus{outline:none;border-bottom-color:v
 .nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .nav a[aria-current=page]{color:var(--accent)}
 
-@media (min-width:900px){h1{font-size:38px}.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:900px){
+  h1{font-size:38px}
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  body{padding-left:232px}
+  main{max-width:980px}
+  .top-in{max-width:936px}
+  .nav{top:0;right:auto;width:232px;flex-direction:column;justify-content:flex-start;gap:2px;padding:36px 16px;border-top:0;border-right:1px solid var(--line);background:var(--bg)}
+  .nav::before{content:"Пульт Даши";font:500 21px var(--serif);color:var(--ink);padding:0 12px 24px}
+  .nav a{flex:none;max-width:none;flex-direction:row;gap:12px;padding:11px 12px;font-size:15px;border-radius:10px}
+  .nav a[aria-current=page]{background:var(--soft)}
+  main{padding-bottom:64px}
+  .board{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr));overflow:visible;margin:0;padding:4px 0 16px}
+  .filter .chips{display:none}
+}
